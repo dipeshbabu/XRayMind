@@ -86,6 +86,9 @@ def test_held_out_labels_cannot_select_features(tmp_path):
 def test_patient_and_key_guards(tmp_path):
     path, annotations = fixture(tmp_path)
     key = next(iter(annotations))
+    annotations[key] = replace(annotations[key], patient="private-23 ")
+    with pytest.raises(ValueError, match="patient"):
+        run(path, annotations)
     annotations[key] = replace(annotations[key], patient="private-23")
     with pytest.raises(ValueError, match="leakage"):
         run(path, annotations)

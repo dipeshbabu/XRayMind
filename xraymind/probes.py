@@ -57,7 +57,8 @@ def _partition(manifest, annotations):
     patients = {}
     for key in keys:
         row = annotations[key]
-        if (not row.patient or row.split not in ("development", "test")
+        if (not isinstance(row.patient, str) or not row.patient or row.patient != row.patient.strip()
+                or row.split not in ("development", "test")
                 or row.label not in (0, 1)):
             raise ValueError("Expected a patient, development/test split and binary label")
         if patients.setdefault(row.patient, row.split) != row.split:
