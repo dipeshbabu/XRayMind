@@ -97,6 +97,22 @@ def test_protocol_mismatches(problem):
         run(m, d)
 
 
+def test_boolean_tube_annotations_keep_unknowns_separate():
+    models, data = setup_study()
+    data[1].exams[0] = replace(data[1].exams[0], tube=False)
+    result = run(models, data)["cells"][2]["result"]
+    assert result["cohort"]["tube_unknown"] == 9
+    assert result["methods"]["baseline"]["subgroups"]["ptx_0_tube_0"]["exams"] == 1
+
+
+def test_reject_ambiguous_reserved_patient_keys():
+    models, data = setup_study()
+    patient = data[0].exams[0].patient
+    for reserved in (patient, [patient + " "], [None]):
+        with pytest.raises(ValueError, match="patient"):
+            validate_external(models, data, reserved_patients=reserved)
+
+
 def test_mutating_model_and_hook_cleanup():
     m, d = setup_study()
     m[0].module.register_buffer("counter", torch.zeros(1))

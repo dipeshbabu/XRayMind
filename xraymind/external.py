@@ -81,7 +81,8 @@ def _cohort(dataset, reserved, keys):
         raise ValueError("Provide both binary label mappings")
     patients, rows, excluded = set(), [], Counter()
     for exam in dataset.exams:
-        if not exam.key.strip() or exam.key in keys or not exam.patient.strip():
+        if (not exam.key.strip() or exam.key in keys or not exam.patient.strip()
+                or exam.patient != exam.patient.strip() or exam.key != exam.key.strip()):
             raise ValueError("Missing identity or duplicate study key")
         keys.add(exam.key)
         if exam.patient in reserved:
@@ -165,8 +166,10 @@ def validate_external(pipelines, datasets, *, reserved_patients, batch_size=8,
         raise ValueError("Provide two distinct named checkpoints")
     if len({d.name for d in datasets}) != 2 or any(not d.name.strip() for d in datasets):
         raise ValueError("Provide distinct named datasets")
+    if isinstance(reserved_patients, (str, bytes)):
+        raise ValueError("Supply a collection of reserved patient keys")
     reserved, keys = set(reserved_patients), set()
-    if not reserved:
+    if not reserved or any(not isinstance(p, str) or not p or p != p.strip() for p in reserved):
         raise ValueError("Supply development, calibration and donor patient keys")
     cohorts, metadata = [], []
     for d in datasets:
@@ -184,7 +187,7 @@ def validate_external(pipelines, datasets, *, reserved_patients, batch_size=8,
     cells = []
     for d, rows in zip(datasets, cohorts):
         truth = [label for _, label in rows]
-        groups = [f"ptx_{y}_tube_{e.tube if e.tube is not None else 'unknown'}" for e, y in rows]
+        groups = [f"ptx_{y}_tube_{int(e.tube) if e.tube is not None else 'unknown'}" for e, y in rows]
         for p, lock in zip(pipelines, locks):
             if _lock(p) != lock:
                 raise ValueError("Pipeline changed before evaluation")

@@ -11,6 +11,12 @@ XRayMind is a research prototype built with TorchXRayVision models and Captum at
 
 > **Important:** XRayMind is not a medical device and is not for clinical diagnosis, treatment, or triage. Outputs must be reviewed by qualified clinical professionals.
 
+## Mechanistic interpretability and reliability
+
+Study how internal features affect predictions and test whether that information helps identify model errors. The experimental Python API supports paired channel patching and signed logit effects. Run the [offline example](examples/mechanistic_demo.py) after installation to compare two selection strategies on synthetic data.
+
+See the [research guide and contributor roadmap](docs/MECHANISTIC.md) for the intervention API, controls, limitations and planned chest X-ray evaluation.
+
 ## Installation
 
 ```bash
