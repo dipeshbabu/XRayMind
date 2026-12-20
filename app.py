@@ -289,5 +289,39 @@ with gr.Blocks(title="XRayMind") as demo:
         study_button.click(run_sparse_demo, outputs=study_results)
 
 
+    pilot_report = Path(__file__).resolve().parent / "docs" / "external_pilot.json"
+    if pilot_report.is_file():
+        with gr.Tab("External validation"):
+            gr.Markdown(
+                "### Pneumothorax pilot · NIH and Indiana University\n"
+                "Two frozen checkpoints ranked errors on 64 NIH and 43 Indiana exams. "
+                "Risk is the fraction of incorrect decisions among the retained exams. "
+                "The added features measure the effect of removing high-weight channels. "
+                "Each paired 95% interval includes zero."
+            )
+            pilot_rows = []
+            for cell in json.loads(pilot_report.read_text(encoding="utf-8"))["cells"]:
+                result = cell["result"]
+                primary = result["primary"]
+                lower, upper = primary["ci95"]
+                pilot_rows.append([
+                    cell["dataset"], cell["checkpoint"].split("-")[-1],
+                    f"{primary['retained']}/{result['cohort']['exams']}",
+                    f"{result['methods']['baseline']['risk']:.1%}",
+                    f"{result['methods']['augmented']['risk']:.1%}",
+                    f"{100 * primary['risk_difference']:+.1f}",
+                    f"{100 * lower:+.1f} to {100 * upper:+.1f}",
+                ])
+            gr.Dataframe(value=pilot_rows, interactive=False, headers=[
+                "Cohort", "Checkpoint", "Retained", "Baseline risk", "Augmented risk",
+                "Change (pp)", "95% interval (pp)",
+            ])
+            gr.Markdown(
+                "Differences are in percentage points. Cases and normal controls were deliberately sampled. "
+                "The all-source model trained on both collections. Patient overlap across sources is unknown. "
+                "Tube annotations were unavailable. These results do not establish clinical performance."
+            )
+
+
 if __name__ == "__main__":
     demo.launch()
