@@ -171,6 +171,18 @@ def refresh_dashboard(attention_only: bool):
     return _dashboard_markdown(), _cases_dataframe(attention_only=bool(attention_only))
 
 
+def run_sparse_demo():
+    from xraymind.sparse_demo import demo as run
+
+    report = run()
+    return pd.DataFrame(report["summary"]).rename(columns={
+        "effect": "Signed change", "absolute_effect": "Mean magnitude",
+        "effect_sd": "Change SD", "risk_difference": "Risk difference",
+        "risk_difference_sd": "Risk SD", "localization": "Hit rate",
+        "localization_sd": "Hit rate SD", "method": "Method", "control": "Control",
+    }).round(4)
+
+
 with gr.Blocks(title="XRayMind") as demo:
     gr.Markdown(
         f"""
@@ -262,6 +274,19 @@ with gr.Blocks(title="XRayMind") as demo:
             inputs=[selected_case_id, review_decision, reviewer, notes],
             outputs=[review_message, dashboard_md, case_table, loaded_case_findings],
         )
+
+
+    with gr.Tab("Sparse feature study"):
+        gr.Markdown(
+            "### Can a planted shortcut help predict errors?\n"
+            "Run a synthetic experiment with three seeds and 40 held-out examples. "
+            "Each method edits one selected or random coordinate and restores the reconstruction residual. "
+            "A negative risk difference means fewer errors among the 32 retained examples. "
+            "SD measures variation across seeds. These results use synthetic features only."
+        )
+        study_button = gr.Button("Run synthetic study", variant="primary")
+        study_results = gr.Dataframe(label="Intervention results", interactive=False)
+        study_button.click(run_sparse_demo, outputs=study_results)
 
 
 if __name__ == "__main__":

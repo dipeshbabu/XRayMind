@@ -4,7 +4,15 @@ from dataclasses import replace
 import pytest
 import torch
 
-from xraymind.sparse import Batch, Config, Dictionary, benchmark, check_splits, evaluate, fit
+from xraymind.sparse import (
+    Batch,
+    Config,
+    Dictionary,
+    benchmark,
+    check_splits,
+    evaluate,
+    fit,
+)
 
 
 def batch(split, spatial=False):
@@ -29,16 +37,16 @@ def test_sparse_recovery_and_reload(tmp_path, spatial):
     for row in results:
         assert row["sparse"]["mse"] < 0.01
         assert row["sparse"]["active_per_sample"] == 1
-        assert row["sparse"]["explained_variance"] > .95
-        assert row["sparse"]["logit_mae"] < .1
-        assert row["pca"]["mse"] == pytest.approx(2/9)
+        assert row["sparse"]["explained_variance"] > 0.95
+        assert row["sparse"]["logit_mae"] < 0.1
+        assert row["pca"]["mse"] == pytest.approx(2 / 9)
     model = fit(dev, configs[0])
     file = tmp_path / "model.pt"
     model.save(file)
     restored = Dictionary.load(file, test)
     assert evaluate(restored, test, head) == {k: results[0][k] for k in ("sparse", "pca")}
     assert torch.equal(restored.encode(test.values), model.encode(test.values))
-    for change in [dict(layer="wrong"), dict(checkpoint="other"), dict(preprocessing="new")]:
+    for change in [{"layer": "wrong"}, {"checkpoint": "other"}, {"preprocessing": "new"}]:
         with pytest.raises(ValueError):
             Dictionary.load(file, replace(test, **change))
 
@@ -66,8 +74,17 @@ def test_training_and_evaluation_guards():
         replace(dev, values=dev.values * float("nan"))
 
 
-@pytest.mark.parametrize("options", [dict(width=0), dict(k=0), dict(steps=-1), dict(batch_size=True),
-                                      dict(seed=-1), dict(width=1, k=2)])
+@pytest.mark.parametrize(
+    "options",
+    [
+        {"width": 0},
+        {"k": 0},
+        {"steps": -1},
+        {"batch_size": True},
+        {"seed": -1},
+        {"width": 1, "k": 2},
+    ],
+)
 def test_invalid_config(options):
     with pytest.raises(ValueError):
         Config("block", **options)
