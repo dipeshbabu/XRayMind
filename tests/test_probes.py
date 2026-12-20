@@ -94,6 +94,15 @@ def test_patient_and_key_guards(tmp_path):
         run(path, annotations)
 
 
+def test_reject_reordered_manifest_before_pairing_labels(tmp_path):
+    path, annotations = fixture(tmp_path)
+    document = json.loads(path.read_text())
+    document["shards"][0]["keys"].reverse()
+    path.write_text(json.dumps(document))
+    with pytest.raises(ValueError, match="manifest"):
+        run(path, annotations)
+
+
 def test_reject_corrupt_shard(tmp_path):
     path, annotations = fixture(tmp_path)
     (path.parent / "part-000000.pt").write_bytes(b"broken")

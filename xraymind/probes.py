@@ -1,7 +1,6 @@
 """Development-only linear concept discovery on ordered activation exports."""
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -11,7 +10,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import average_precision_score, roc_auc_score
 from sklearn.preprocessing import StandardScaler
 
-from .activations import _hash_file
+from .activations import _hash_file, _read_manifest
 
 
 @dataclass(frozen=True)
@@ -169,7 +168,7 @@ def discover(manifest_path, annotations: dict[str, Annotation], *, target: str,
              k: int, seeds=(0, 1, 2)) -> dict:
     """Fit one concept across all layers. Only development rows influence selection."""
     path = Path(manifest_path)
-    manifest = json.loads(path.read_text(encoding="utf-8"))
+    manifest = _read_manifest(path)
     config = manifest["config"]
     seeds = list(seeds)
     if not manifest["complete"] or config["version"] != 1:
