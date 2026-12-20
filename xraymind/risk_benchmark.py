@@ -99,8 +99,9 @@ def benchmark(predictions, *, truth, patients, groups, keys, seed=42, replicates
     n = len(keys)
     if not n or any(len(v) != n for v in (truth, patients, groups)):
         raise ValueError("Expected nonempty aligned rows")
-    if any(not isinstance(x, str) or not x.strip() for seq in (patients, keys) for x in seq):
-        raise ValueError("Patient and sample keys must be nonempty strings")
+    if (any(isinstance(seq, (str, bytes)) for seq in (patients, keys))
+            or any(not isinstance(x, str) or not x or x != x.strip() for seq in (patients, keys) for x in seq)):
+        raise ValueError("Patient and sample keys must be nonempty strings without surrounding whitespace")
     if len(set(keys)) != n:
         raise ValueError("Sample keys must be unique")
     if type(seed) is not int or seed < 0 or type(replicates) is not int or replicates < 1:
