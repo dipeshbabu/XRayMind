@@ -104,6 +104,13 @@ def test_scaling_is_development_only():
     np.testing.assert_array_equal(altered.scales, fit().scales)
 
 
+def test_reject_padded_patient_alias():
+    dev, cal = cohort("development"), cohort("calibration")
+    cal.patients["calibration-00"] = dev.patients["development-00"] + " "
+    with pytest.raises(ValueError, match="patient"):
+        fit_agreement(dev, cal, calibration_truth={}, shortcuts=["tube"])
+
+
 def test_reject_patient_leakage():
     dev, cal = cohort("development"), cohort("calibration")
     cal.patients["calibration-00"] = dev.patients["development-00"]

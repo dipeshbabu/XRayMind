@@ -40,7 +40,7 @@ class AgreementFit:
 
 
 def _names(values):
-    return all(isinstance(x, str) and x.strip() for x in values)
+    return all(isinstance(x, str) and x and x == x.strip() for x in values)
 
 
 def _schema(cohort, split):
