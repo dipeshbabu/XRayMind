@@ -137,6 +137,15 @@ def test_interrupted_write_and_corruption(tmp_path, adapter, monkeypatch):
         run(adapter, q, resume=True)
 
 
+def test_resume_rejects_corrupt_schema_even_when_shard_bytes_match(tmp_path, adapter):
+    root = tmp_path / "out"
+    manifest = run(adapter, root)
+    manifest["shards"][0]["tensors"][LAYER]["dtype"] = "torch.float64"
+    (root / "manifest.json").write_text(json.dumps(manifest))
+    with pytest.raises(ValueError, match="manifest"):
+        run(adapter, root, resume=True)
+
+
 def test_forward_failure_cleanup(tmp_path, adapter, monkeypatch):
     def fail(x):
         raise RuntimeError("model failed")
