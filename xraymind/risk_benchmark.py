@@ -37,7 +37,7 @@ def _paired_interval(errors, baseline, augmented, keys, patients, seed, replicat
         blocks.setdefault(patient, []).append(i)
     clusters = [np.asarray(blocks[p]) for p in sorted(blocks)]
     rng = np.random.default_rng(seed)
-    deltas = np.empty(replicates)
+    risks = np.empty((replicates, 2))
     for i in range(replicates):
         draw = rng.integers(len(clusters), size=len(clusters))
         rows = np.concatenate([clusters[j] for j in draw])
@@ -45,8 +45,10 @@ def _paired_interval(errors, baseline, augmented, keys, patients, seed, replicat
         # A repeated patient contributes all exams again to both rankings.
         a = rows[_order(augmented[rows], keys[rows])[:k]]
         b = rows[_order(baseline[rows], keys[rows])[:k]]
-        deltas[i] = errors[a].mean() - errors[b].mean()
-    return np.percentile(deltas, [2.5, 97.5]).tolist()
+        risks[i] = errors[b].mean(), errors[a].mean()
+    bounds = np.percentile(risks, [2.5, 97.5], axis=0).T.tolist()
+    delta = np.percentile(risks[:, 1] - risks[:, 0], [2.5, 97.5]).tolist()
+    return delta, bounds
 
 
 def _method(name, score, keys, y, p, threshold, groups, errors, misses, confident):
@@ -65,7 +67,7 @@ def _method(name, score, keys, y, p, threshold, groups, errors, misses, confiden
     curve = [dict(retained=i, coverage=i / n, risk=float(risk))
              for i, risk in enumerate(risks, 1)]
     subgroups = {}
-    for group in GROUPS:
+    for group in (*GROUPS, *sorted(set(groups) - set(GROUPS))):
         total = int(np.sum(groups == group))
         kept = selected[groups[selected] == group]
         subgroups[group] = dict(
@@ -87,7 +89,8 @@ def _method(name, score, keys, y, p, threshold, groups, errors, misses, confiden
     )
 
 
-def benchmark(predictions, *, truth, patients, groups, keys, seed=42, replicates=1000):
+def benchmark(predictions, *, truth, patients, groups, keys, seed=42, replicates=1000,
+              allow_unknown_tubes=False):
     """Compare failure probabilities (higher means defer) at 80% coverage.
 
     Rows must be aligned across inputs. Ground truth and subgroups are used
@@ -96,8 +99,9 @@ def benchmark(predictions, *, truth, patients, groups, keys, seed=42, replicates
     n = len(keys)
     if not n or any(len(v) != n for v in (truth, patients, groups)):
         raise ValueError("Expected nonempty aligned rows")
-    if any(not isinstance(x, str) or not x.strip() for seq in (patients, keys) for x in seq):
-        raise ValueError("Patient and sample keys must be nonempty strings")
+    if (any(isinstance(seq, (str, bytes)) for seq in (patients, keys))
+            or any(not isinstance(x, str) or not x or x != x.strip() for seq in (patients, keys) for x in seq)):
+        raise ValueError("Patient and sample keys must be nonempty strings without surrounding whitespace")
     if len(set(keys)) != n:
         raise ValueError("Sample keys must be unique")
     if type(seed) is not int or seed < 0 or type(replicates) is not int or replicates < 1:
@@ -106,7 +110,10 @@ def benchmark(predictions, *, truth, patients, groups, keys, seed=42, replicates
     if y.shape != (n,) or not np.isin(y, [0, 1]).all():
         raise ValueError("Expected binary pathology truth")
     y = y.astype(int)
-    if any(g not in GROUPS or not g.startswith(f"ptx_{label}_") for g, label in zip(groups, y)):
+    valid = set(GROUPS)
+    if allow_unknown_tubes:
+        valid.update({"ptx_0_tube_unknown", "ptx_1_tube_unknown"})
+    if any(g not in valid or not g.startswith(f"ptx_{label}_") for g, label in zip(groups, y)):
         raise ValueError("Expected a disease and tube subgroup consistent with truth")
     groups, keys = np.asarray(groups), np.asarray(keys)
     p = _probabilities(predictions["probabilities"], n)
@@ -128,8 +135,13 @@ def benchmark(predictions, *, truth, patients, groups, keys, seed=42, replicates
         for name, score in scores.items()
     }
     delta = methods["augmented"]["risk"] - methods["baseline"]["risk"]
-    ci = _paired_interval(errors, scores["baseline"], scores["augmented"], keys,
-                          patients, seed, replicates)
+    ci, bounds = _paired_interval(
+        errors, scores["baseline"], scores["augmented"], keys, patients, seed, replicates
+    )
+    for method in methods.values():
+        method["risk_ci95"] = None
+    for name, interval in zip(("baseline", "augmented"), bounds):
+        methods[name]["risk_ci95"] = interval
     return dict(
         version=1,
         config=dict(threshold=threshold, target_coverage=0.8, rounding="ceil",

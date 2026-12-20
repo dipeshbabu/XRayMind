@@ -90,6 +90,7 @@ def test_aggregate_output(tmp_path):
 @pytest.mark.parametrize("args", [
     dict(keys=["same"] * 5), dict(augmented=[np.nan] * 5), dict(p=[1.1] * 5),
     dict(truth=[-1] * 5), dict(patients=[""] * 5), dict(order=[]),
+    dict(patients=["A", "A ", "B", "C", "D"]), dict(keys=["a", "a ", "b", "c", "d"]),
 ])
 def test_reject_invalid_input(args):
     with pytest.raises(ValueError):
