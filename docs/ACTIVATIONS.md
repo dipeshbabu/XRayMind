@@ -66,12 +66,14 @@ digests. Record transformations and their versions in the preprocessing string.
 The checkpoint fingerprint covers loaded state tensors, not the serialized
 checkpoint file. A completed run can be reverified but cannot be extended.
 
+The manifest checksum detects accidental edits to row order and tensor metadata.
+Exports made before this checksum was added must be regenerated.
 Only clean committed prefixes can resume. Missing, corrupt or uncommitted files
 require a fresh destination or restoration from a known good copy. Never use
 a manifest marked incomplete as a finished cohort. Do not edit the manifest.
 
 ## Offline checks
 
-Run `python -m pytest -q tests/test_activations.py` from a checkout. Seven
+Run `python -m pytest -q tests/test_activations.py` from a checkout. Eight
 CPU tests exercise ordering, spatial and pooled outputs, input changes,
 duplicate keys, interrupted writes, clean resume and exception cleanup.

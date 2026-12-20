@@ -37,7 +37,20 @@ def _checkpoint(model):
     return digest.hexdigest()
 
 
+def _manifest_digest(manifest):
+    payload = {k: v for k, v in manifest.items() if k != "manifest_sha256"}
+    return hashlib.sha256(json.dumps(payload, sort_keys=True).encode()).hexdigest()
+
+
+def _read_manifest(path):
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(manifest, dict) or manifest.get("manifest_sha256") != _manifest_digest(manifest):
+        raise ValueError("Missing or corrupt activation manifest")
+    return manifest
+
+
 def _commit(path, manifest):
+    manifest["manifest_sha256"] = _manifest_digest(manifest)
     temp = path.with_suffix(".tmp")
     with temp.open("x", encoding="utf-8") as stream:
         json.dump(manifest, stream, sort_keys=True)
@@ -45,7 +58,7 @@ def _commit(path, manifest):
 
 
 def _resume(path, config):
-    manifest = json.loads(path.read_text(encoding="utf-8"))
+    manifest = _read_manifest(path)
     if manifest.get("config") != config or type(manifest.get("complete")) is not bool:
         raise ValueError("Incompatible extraction configuration")
     expected = {path.name}
