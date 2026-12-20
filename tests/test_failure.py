@@ -78,6 +78,12 @@ def test_oracle_is_separate():
     assert "oracle" not in predict_failures(artifact, data(3))["scores"]
 
 
+@pytest.mark.parametrize("bad", ["dev-0 ", "", None])
+def test_invalid_patient_keys_cannot_hide_overlap(bad):
+    with pytest.raises(ValueError, match="disjoint"):
+        fit(calibration_patients=[bad] * 24)
+
+
 def test_split_and_schema_guards():
     with pytest.raises(ValueError, match="disjoint"):
         fit(calibration_patients=["dev-0"] * 24)

@@ -164,7 +164,10 @@ def fit_failure_models(development: Inputs, calibration: Inputs, *, development_
     """Return JSON parameters. Test labels and test cases are never needed."""
     if not 0 < threshold < 1 or not np.isfinite(strength) or strength <= 0:
         raise ValueError("Invalid disease threshold or regularization")
-    if (len(development_patients) != len(development.probabilities)
+    if (any(isinstance(keys, (str, bytes)) for keys in (development_patients, calibration_patients))
+            or any(not isinstance(key, str) or not key or key != key.strip()
+                   for keys in (development_patients, calibration_patients) for key in keys)
+            or len(development_patients) != len(development.probabilities)
             or len(calibration_patients) != len(calibration.probabilities)
             or set(development_patients).intersection(calibration_patients)):
         raise ValueError("Expected aligned, disjoint patient partitions")
